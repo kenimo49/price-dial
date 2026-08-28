@@ -91,9 +91,11 @@ GitHub Sponsors は**層1にしか乗らない**。支援は対価の交換で�
 | チャネル | 状態 |
 |---|---|
 | KDP Amazon.co.jp (70% / 35%) | ✅ 実装済み・実入金と一致 |
+| Stripe (self-handle / Managed Payments) | ⬜ 次に着手 |
+| GitHub Sponsors | ⬜ 未着手（手数料が公式未確認） |
 | KDP 他マーケットプレイス | ⬜ 未着手（税の扱いが国ごとに違う） |
-| Stripe (self-handle / Managed Payments) | ⬜ 未着手 |
-| GitHub Sponsors | ⬜ 未着手 |
+
+順番と理由は [docs/roadmap.md](docs/roadmap.md)。
 
 ## テストは実測で固定してある
 
@@ -139,6 +141,7 @@ python3 -m pytest tests/ -q
 | [evidence-propagation](docs/knowledge/evidence-propagation.md) | 根拠の質を型で運ぶ設計 |
 | [mcp-fastmcp](docs/knowledge/mcp-fastmcp.md) | MCP / FastMCP と docstring の役割 |
 | [methodology](docs/methodology.md) | 値付けの考え方 (3層) |
+| [roadmap](docs/roadmap.md) | 次に何を足すか、何をやらないか |
 
 ## ライセンス
 
