@@ -1,0 +1,20 @@
+# 実データは置かない (README「実データは入っていない」を参照)。
+# これは保険であって方針ではない — 隠すのではなく、そもそも入れない。
+local/
+*.local.json
+*.local.yaml
+.env
+.env.*
+
+# marketing-ops など private リポジトリを指す設定
+config.json
+!pricedial/**/config.json
+
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+venv/
+*.egg-info/
+dist/
+build/
