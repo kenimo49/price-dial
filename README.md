@@ -47,6 +47,17 @@ print(r.explain())
 先頭の `⚠️` は「計算式は公式で裏が取れているが、実観測がまだ無い」の意味。
 35% の本なら `✅`（実際の入金額と一致することを確認済み）になる。
 
+Claude から直接引くこともできる。
+
+```bash
+pip install -e ".[mcp]"
+claude mcp add price-dial -- python3 -m pricedial.mcp_server
+```
+
+道具は5つ。手取り (`kdp_jp_takehome`)、**価格を振って崖を探す** (`kdp_jp_dial`)、
+広告の損益分岐 (`kdp_jp_breakeven`)、レポートからの逆算 (`kdp_jp_reconcile`)、
+evidence の説明 (`evidence_guide`)。詳細は [docs/guide/mcp.md](docs/guide/mcp.md)。
+
 ## 根拠の質は計算に付いて回る
 
 `Evidence` は3段階で、**演算のたびに弱いほうへ落ちる。上がることはない。**
@@ -109,6 +120,25 @@ python3 -m pytest tests/ -q
 
 隠すのは `.gitignore` の仕事だが、ここでは**そもそも置かない**。一度入れると
 履歴に残るし、数字は API キーと違って目立たないので気づかれない。
+
+## ドキュメント
+
+**使い方**
+
+| | |
+|---|---|
+| [getting-started](docs/guide/getting-started.md) | インストールと最初の1回 |
+| [kdp-jp](docs/guide/kdp-jp.md) | 値付け・広告判定・実測の作り方 |
+| [mcp](docs/guide/mcp.md) | Claude から直接引く |
+
+**技術と制度の解説**
+
+| | |
+|---|---|
+| [kdp-royalty-jp](docs/knowledge/kdp-royalty-jp.md) | KDP 日本のロイヤリティ制度 |
+| [evidence-propagation](docs/knowledge/evidence-propagation.md) | 根拠の質を型で運ぶ設計 |
+| [mcp-fastmcp](docs/knowledge/mcp-fastmcp.md) | MCP / FastMCP と docstring の役割 |
+| [methodology](docs/methodology.md) | 値付けの考え方 (3層) |
 
 ## ライセンス
 

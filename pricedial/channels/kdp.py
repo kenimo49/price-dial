@@ -122,3 +122,111 @@ def _jp_delivery(file_size_mb: float | None, evidence: Evidence) -> tuple[Amount
             f"(いまは −¥{cost:,.0f})。日本では重いほうが手取りが多い"
         )
     return Amount(cost, "JPY", evidence, f"配信コスト ({file_size_mb}MB × ¥1/MB)"), note
+
+
+def jp_available_rate(list_price_jpy: int, *, select_enrolled: bool) -> float:
+    """その価格で実際に選べるロイヤリティ率。
+
+    70% は **KDP Select 登録** と **税込 ¥250-1,250** の両方が要る。
+    どちらか欠けると自動的に 35% になる。Zenn 併売は Select に入れないので 35% 固定。
+    """
+    if select_enrolled and JP_70_MIN <= list_price_jpy <= JP_70_MAX:
+        return 0.70
+    return 0.35
+
+
+def jp_dial(
+    prices: list[int],
+    *,
+    select_enrolled: bool = True,
+    file_size_mb: float | None = None,
+) -> list[dict]:
+    """価格を振って手取りを並べる。**ダイヤルを回す本体。**
+
+    ¥1,250 と ¥1,300 の間に 70%→35% の崖があり、**値上げすると手取りが半減する**。
+    表で見ないと気づけない種類の不連続なので、この道具の主目的はそこを見せること。
+    """
+    rows: list[dict] = []
+    prev: float | None = None
+    for p in sorted(prices):
+        rate = jp_available_rate(p, select_enrolled=select_enrolled)
+        r = jp_royalty(p, rate=rate, file_size_mb=file_size_mb)
+        take = r.royalty.as_int()
+        row = {
+            "price_jpy": p,
+            "rate": rate,
+            "takehome_jpy": take,
+            "takehome_pct": round(take / p * 100, 1),
+            "evidence": r.royalty.evidence.name,
+        }
+        if prev is not None and take < prev:
+            row["warning"] = f"値上げなのに手取りが ¥{int(prev - take)} 減る"
+        rows.append(row)
+        prev = take
+    return rows
+
+
+def jp_breakeven(
+    list_price_jpy: int,
+    *,
+    cpc_jpy: float,
+    select_enrolled: bool = True,
+    file_size_mb: float | None = None,
+) -> dict:
+    """広告の損益分岐。**ACOS 100% になる CVR** を返す。
+
+    Amazon はリファラ別の売上を返さないので、本の広告は ACOS でしか判定できない。
+    KENP (KU の読了) は別収益なので、実運用では分母に足す — ここでは扱わない。
+    """
+    rate = jp_available_rate(list_price_jpy, select_enrolled=select_enrolled)
+    r = jp_royalty(list_price_jpy, rate=rate, file_size_mb=file_size_mb)
+    take = r.royalty.value
+    return {
+        "price_jpy": list_price_jpy,
+        "rate": rate,
+        "takehome_jpy": r.royalty.as_int(),
+        "cpc_jpy": cpc_jpy,
+        "breakeven_cvr_pct": round(cpc_jpy / take * 100, 2),
+        "evidence": r.royalty.evidence.name,
+        "note": "KENP は分母に入れていない。Select 本は注文0でも KU の読了が回るので、"
+                "実運用の ACOS は KENP × 約¥0.5/page を足してから割る",
+    }
+
+
+def jp_reconcile(
+    royalty_total_jpy: float,
+    net_orders: int,
+    *,
+    candidate_prices: list[int] | None = None,
+) -> dict:
+    """**実測を作る道具。** レポートの合計額と冊数から、定価と率を逆算する。
+
+    KDP は価格を返さないが、`royalty ÷ net_orders` で1冊あたりが戻る。
+    それが `定価 × (100/110) × 率` のどれと一致するかを照合する。
+
+    使う前に絞り込む条件が2つある。守らないと出た数字が意味を持たない。
+
+    1. **KENP = 0 の本だけ** — KU の読了収益が混ざると価格由来でない額が乗る
+    2. **単一マーケットプレイスの本だけ** — 国が混ざると通貨も税率も混ざる
+    """
+    if net_orders <= 0:
+        raise ValueError("net_orders が 0 では1冊あたりを割り出せない")
+    per_unit = royalty_total_jpy / net_orders
+    prices = candidate_prices or [250, 300, 400, 500, 600, 700, 800, 900,
+                                  1000, 1100, 1200, 1250, 1300, 1500, 2000, 2500, 3000]
+    matches = []
+    for p in prices:
+        for rate in (0.35, 0.70):
+            r = jp_royalty(p, rate=rate)
+            if abs(r.royalty.as_int() - per_unit) < 0.51:
+                matches.append({"price_jpy": p, "rate": rate,
+                                "computed_jpy": r.royalty.as_int()})
+    return {
+        "per_unit_jpy": round(per_unit, 2),
+        "matches": matches,
+        "verdict": (
+            "一致なし。定価候補を広げるか、KENP 混入・複数マーケットプレイスを疑う"
+            if not matches else
+            "この per_unit は実測値として使える (evidence=MEASURED)"
+        ),
+    }
