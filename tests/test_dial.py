@@ -14,9 +14,16 @@ class TestAvailableRate:
     def test_select_within_band_gets_70(self):
         assert jp_available_rate(1250, select_enrolled=True) == 0.70
 
-    @pytest.mark.parametrize("price", [1251, 1300, 2000, 249])
+    @pytest.mark.parametrize("price", [1651, 1700, 2000, 249])
     def test_outside_band_falls_to_35(self, price):
         assert jp_available_rate(price, select_enrolled=True) == 0.35
+
+    def test_1500_is_inside_the_band(self):
+        """上限は 2026-08-30 時点で ¥1,650。¥1,500 は 70% 側にある。
+
+        以前は上限 ¥1,250 で、¥1,500 は 35% に落ちると誤って扱っていた。
+        """
+        assert jp_available_rate(1500, select_enrolled=True) == 0.70
 
     def test_without_select_always_35(self):
         """Zenn 併売は Select に入れないので、価格帯の中でも 35% 固定。"""
@@ -24,13 +31,13 @@ class TestAvailableRate:
 
 
 class TestDial:
-    def test_the_cliff_between_1250_and_1300(self):
+    def test_the_cliff_between_1650_and_1700(self):
         """**¥50 の値上げで手取りが半分近く落ちる。** これを見せるのが dial の主目的。"""
-        rows = {r["price_jpy"]: r for r in jp_dial([1250, 1300], file_size_mb=7.71)}
-        assert rows[1250]["rate"] == 0.70
-        assert rows[1300]["rate"] == 0.35
-        assert rows[1300]["takehome_jpy"] < rows[1250]["takehome_jpy"] * 0.6
-        assert "warning" in rows[1300]
+        rows = {r["price_jpy"]: r for r in jp_dial([1650, 1700], file_size_mb=7.71)}
+        assert rows[1650]["rate"] == 0.70
+        assert rows[1700]["rate"] == 0.35
+        assert rows[1700]["takehome_jpy"] < rows[1650]["takehome_jpy"] * 0.6
+        assert "warning" in rows[1700]
 
     def test_no_warning_when_takehome_rises(self):
         rows = jp_dial([1300, 1500], file_size_mb=7.71)

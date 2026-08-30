@@ -29,7 +29,12 @@ JP_DELIVERY_MINIMUM = 1.0
 JP_DELIVERY_FREE_ABOVE_MB = 10.0
 
 # 70% を選べる税込価格帯 (Amazon.co.jp)。外れると自動的に 35%。
-JP_70_MIN, JP_70_MAX = 250, 1250
+# 出典: KDP ヘルプ「電子書籍の希望小売価格の要件」
+#   https://kdp.amazon.co.jp/help?topicId=A301WJ6XCJ8KW0
+# 最終確認 2026-08-30。Amazon.co.jp は 35% が ¥99-20,000、70% が ¥250-1,650。
+# 上限は以前 ¥1,250 だったが引き上げられた (KDP 通知では $2.99-$12.99 と表現)。
+# この値は Amazon 側で変わる。ハードコードした数字を実測より優先しないこと。
+JP_70_MIN, JP_70_MAX = 250, 1650
 
 
 @dataclass(frozen=True)
@@ -213,7 +218,7 @@ def jp_reconcile(
         raise ValueError("net_orders が 0 では1冊あたりを割り出せない")
     per_unit = royalty_total_jpy / net_orders
     prices = candidate_prices or [250, 300, 400, 500, 600, 700, 800, 900,
-                                  1000, 1100, 1200, 1250, 1300, 1500, 2000, 2500, 3000]
+                                  1000, 1100, 1200, 1250, 1300, 1500, 1650, 1700, 2000, 2500, 3000]
     matches = []
     for p in prices:
         for rate in (0.35, 0.70):
